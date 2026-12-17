@@ -63,11 +63,19 @@ python3.13 -m venv .venv
 
 # 3. add your OpenRouter key  (https://openrouter.ai/keys)
 cp .env.example .env
+```
 
-# 4a. standalone app (demo mode) — opens http://127.0.0.1:7860
+**▶ Run the app** (demo mode — no Jupyter needed):
+
+```bash
 .venv/bin/python app.py
+```
 
-# 4b. or the teaching notebook (lecture mode)
+Then open **http://127.0.0.1:7860** — upload a PDF in tab 1 and watch the tree get built.
+
+**▶ Or run the notebook** (lecture mode):
+
+```bash
 jupyter notebook raptor_rag.ipynb
 ```
 
