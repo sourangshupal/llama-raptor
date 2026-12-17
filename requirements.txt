@@ -1,0 +1,33 @@
+# Core framework
+llama-index-core>=0.14
+llama-index-readers-file>=0.4
+
+# OpenRouter models (user-specified)
+llama-index-llms-openrouter>=0.4
+llama-index-embeddings-openai>=0.3   # used with api_base=https://openrouter.ai/api/v1
+
+# Vector store (metadata filtering needed for tree traversal)
+llama-index-vector-stores-chroma>=0.5
+chromadb>=0.6
+
+# Clustering / dimensionality reduction (RAPTOR paper)
+umap-learn>=0.5.7
+scikit-learn>=1.6
+numba>=0.61   # py3.13-compatible, needed by umap-learn
+
+# Visualization & UI
+gradio>=5.0
+pyvis>=0.3.2
+plotly>=5.24
+pandas>=2.2
+
+# Utilities
+pypdf>=5.0
+python-dotenv>=1.0
+httpx>=0.27
+tenacity>=8.2
+
+# Notebook tooling
+jupyter>=1.1
+nbconvert>=7.16
+nbformat>=5.10
