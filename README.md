@@ -12,6 +12,10 @@
 [![Paper](https://img.shields.io/badge/Paper-arXiv%202401.18059-b31b1b)](https://arxiv.org/abs/2401.18059)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
+<img src="docs/demo-tree.png" alt="RAPTOR tree built from Attention Is All You Need — 49 leaf chunks clustered and summarized up to a root; nodes retrieved for a thematic query are highlighted in red" width="880">
+
+*The RAPTOR tree built from **Attention Is All You Need** — 49 leaf chunks → 2 summary clusters → root — with the nodes retrieved for a thematic query highlighted in red.*
+
 </div>
 
 ---
@@ -74,6 +78,10 @@ jupyter notebook raptor_rag.ipynb
 | Tab | What you see |
 |---|---|
 | **1 · Chunk & Preview** | Upload → every leaf chunk in a table → the leaf layer's GMM clusters in UMAP space (bubble size = membership probability) |
+
+<img src="docs/demo-leaves.png" alt="Leaf-layer GMM soft clustering in UMAP space — two clusters with membership-probability bubbles" width="720">
+
+*Tab 1, live: the leaf layer of the Attention paper after UMAP + GMM soft clustering — bubble size = membership probability.*
 | **2 · Build & Explore** | Live per-layer build log → interactive tree (hover any node for its full text) → run a query and watch retrieved nodes highlight in red, with a per-level breakdown |
 | **3 · Chat** | Streaming answers with the retrieval trace (node levels) appended to every response |
 

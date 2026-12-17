@@ -8,3 +8,4 @@ __pycache__/
 # runtime data
 chroma_db/
 data/*.pdf
+docs/*.html
