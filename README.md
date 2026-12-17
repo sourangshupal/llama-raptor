@@ -1,85 +1,161 @@
-# RAPTOR RAG — Interactive Teaching Notebook
+<div align="center">
 
-An end-to-end, from-scratch implementation of **RAPTOR: Recursive Abstractive
-Processing for Tree-Organized Retrieval** (Sarthi et al., arXiv:2401.18059) on
-top of LlamaIndex core, with an interactive Gradio app to visualize how the
-hierarchical retrieval tree is built and queried.
+# 🌳 RAPTOR RAG
 
-> The official `llama-index-packs-raptor` is deprecated/unmaintained, so the
-> algorithm (UMAP → GMM soft clustering → recursive LLM summarization) is
-> implemented explicitly here — every stage is inspectable, which is the point
-> of the notebook.
+**An interactive, from-scratch implementation of RAPTOR — Recursive Abstractive Processing for Tree-Organized Retrieval — with a visual Gradio app that shows every stage of the tree being built.**
 
-## What it does
+![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)
+![LlamaIndex](https://img.shields.io/badge/LlamaIndex-0.14-4C78A8)
+![Chroma](https://img.shields.io/badge/Chroma-Vector%20DB-FF6445)
+![Gradio](https://img.shields.io/badge/Gradio-6.x-FF7C00)
+![OpenRouter](https://img.shields.io/badge/Models-OpenRouter-6366F1)
+[![Paper](https://img.shields.io/badge/Paper-arXiv%202401.18059-b31b1b)](https://arxiv.org/abs/2401.18059)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-1. Upload a PDF (a sample paper is downloaded automatically if you don't supply one).
-2. Split it into leaf chunks, then recursively **cluster → summarize → build
-   parent nodes** until a root summary emerges — the RAPTOR tree.
-3. Persist every node (leaves + summaries) to **Chroma** with `level` /
-   `parent_id` / `children_ids` metadata.
-4. Visualize the tree (interactive pyvis graph + UMAP-by-level scatter).
-5. Retrieve with both paper modes — **collapsed** (top-k over all nodes) and
-   **tree traversal** (top-k per layer, descending through children) — with a
-   `qwen3-reranker-8b` reranking stage, and highlight exactly which nodes fed an answer.
-6. Chat with the document through a Gradio UI embedded in the notebook.
+</div>
 
-## Two ways to run
+---
 
-**A · The notebook (lecture mode)** — `jupyter notebook raptor_rag.ipynb`.
-Every stage explained and inspectable, runnable top-to-bottom.
+## ✨ Features
 
-**B · The standalone app (demo mode)** — no Jupyter required:
+- 🌳 **Real RAPTOR tree construction** — UMAP dimensionality reduction → Gaussian Mixture Model soft clustering with BIC-selected `k` → recursive LLM summarization into parent nodes, exactly as described in the paper (with documented classroom-scale tweaks).
+- 👀 **Everything is visible** — leaf chunks in a table, the GMM clustering of the leaf layer in UMAP space, a per-layer build log, and an interactive tree graph where retrieved nodes light up in red.
+- 🔀 **Both retrieval modes from the paper** — *collapsed tree* (top-k over all nodes) and *tree traversal* (top-k per layer, descending through children), both augmented with a cross-encoder reranker.
+- 🔁 **Custom reranker postprocessor** for OpenRouter's `/rerank` endpoint — a ~30-line `BaseNodePostprocessor` subclass that plugs into any LlamaIndex pipeline.
+- 🎛️ **Every component swappable via `.env`** — LLM, embedding model, reranker, chunk size, top-k… no code changes.
+- ⚡ **Fast by design** — parallel per-layer summarization, embedding reuse across stages, and a non-reasoning default LLM (~24s tree build for a full paper).
+- 📓 **Two ways to run** — a step-by-step teaching notebook *and* a standalone Gradio app.
 
-```bash
-.venv/bin/python app.py        # opens http://127.0.0.1:7860
+## 🏗️ How it works
+
+```mermaid
+flowchart TD
+    A[📄 PDF upload] --> B[✂️ Leaf chunks — level 0]
+    B --> C[🔢 Embed — qwen3-embedding-8b]
+    C --> D[📉 UMAP → 2D]
+    D --> E[🧩 GMM soft clustering, k chosen by BIC]
+    E --> F[✍️ LLM summarizes each cluster]
+    F --> G{one root<br/>or depth cap?}
+    G -- no --> C
+    G -- yes --> H[(💾 Chroma — every node with<br/>level / parent_id / children_ids)]
+    H --> I[🔍 Collapsed retrieval<br/>top-k over all nodes]
+    H --> J[🧗 Tree-traversal retrieval<br/>top-k per layer]
+    I --> K[🔁 qwen3-reranker]
+    J --> K
+    K --> L[💬 Answer synthesis + citations]
 ```
 
-Three tabs, everything visible top to bottom:
-1. **Chunk & Preview** — upload a PDF, see every leaf chunk in a table, then the
-   GMM clustering of the leaf layer in UMAP space.
-2. **Build & Explore** — the recursive cluster→summarize layers with a live log,
-   the interactive tree, and retrieval that highlights the retrieved nodes in red.
-3. **Chat** — conversational Q&A with the retrieval trace appended to each answer.
-
-`app.py` runs on the shared engine `raptor_core.py`, which mirrors the notebook's
-sections 0–10 — keep the two in sync if you change the algorithm.
-
-## Setup
+## 🚀 Quickstart
 
 ```bash
-python3.13 -m venv .venv            # already present in this repo
-.venv/bin/python -m ensurepip       # once, if .venv has no pip
+# 1. clone & enter
+git clone https://github.com/sourangshupal/llama-raptor.git
+cd llama-raptor
+
+# 2. environment
+python3.13 -m venv .venv
+.venv/bin/python -m ensurepip          # once, if your venv ships without pip
 .venv/bin/pip install -r requirements.txt
-cp .env.example .env              # then paste your OpenRouter key
-jupyter notebook raptor_rag.ipynb # lecture mode
-# or, without Jupyter:
-.venv/bin/python app.py           # demo mode → http://127.0.0.1:7860
+
+# 3. add your OpenRouter key  (https://openrouter.ai/keys)
+cp .env.example .env
+
+# 4a. standalone app (demo mode) — opens http://127.0.0.1:7860
+.venv/bin/python app.py
+
+# 4b. or the teaching notebook (lecture mode)
+jupyter notebook raptor_rag.ipynb
 ```
 
-Files: `raptor_rag.ipynb` (teaching notebook) · `raptor_core.py` (shared
-pipeline engine, mirrors notebook §0–10) · `app.py` (standalone Gradio app) ·
-`config.py` (all knobs; override via `.env`, e.g. `EMBED_MODEL=qwen/qwen3-embedding-4b`).
+> **No PDF handy?** `selftest.py` downloads *Attention Is All You Need* automatically, and the notebook falls back to the RAPTOR paper itself.
 
-**Swapping models:** every component is an OpenRouter model id in `config.py`
-(or a matching `.env` line — see `.env.example`): `llm_model` (summarization +
-Q&A), `embed_model`, `rerank_model`. No code changes needed; rerun and the
-tree rebuilds with the new models on the next build.
+## 🖥️ The app
 
-Requirements: an [OpenRouter](https://openrouter.ai/keys) API key with access to:
-
-| Model | Role |
+| Tab | What you see |
 |---|---|
-| `google/gemini-3.1-flash-lite` | cluster summarization + answer synthesis (fast, non-reasoning — swap via `LLM_MODEL`) |
-| `qwen/qwen3-embedding-8b` | embeddings (via OpenRouter's OpenAI-compatible endpoint) |
-| `qwen/qwen3-reranker-8b` | retrieval reranking (via OpenRouter's `/rerank` endpoint) |
+| **1 · Chunk & Preview** | Upload → every leaf chunk in a table → the leaf layer's GMM clusters in UMAP space (bubble size = membership probability) |
+| **2 · Build & Explore** | Live per-layer build log → interactive tree (hover any node for its full text) → run a query and watch retrieved nodes highlight in red, with a per-level breakdown |
+| **3 · Chat** | Streaming answers with the retrieval trace (node levels) appended to every response |
 
-## Notes
+Plus a 🗑 **Reset vector DB** button — Chroma persists to `./chroma_db/` on disk, so wipes are explicit.
 
-- **Why Chroma and not FAISS?** Tree-traversal retrieval needs metadata
-  filtering by tree level; FAISS has no native filter support. This is
-  discussed in the notebook.
-- **UMAP fallback:** on Python 3.13 / Apple Silicon, if `umap-learn` fails to
-  install, set `USE_UMAP = False` in the config cell — the pipeline falls back
-  to PCA with the same interface.
-- Without an API key, everything up to the LLM-dependent cells still runs
-  (ingestion, chunking, clustering, visualization).
+## 🎛️ Configuration
+
+Everything lives in `config.py`, and every knob can be overridden from `.env` (see `.env.example`). Run `.venv/bin/python config.py` to see the resolved configuration.
+
+| `.env` variable | Default | What it controls |
+|---|---|---|
+| `LLM_MODEL` | `google/gemini-3.1-flash-lite` | summarization + Q&A (non-reasoning → fast) |
+| `EMBED_MODEL` | `qwen/qwen3-embedding-8b` | embeddings, 4096-dim |
+| `RERANK_MODEL` | `qwen/qwen3-reranker-8b` | cross-encoder reranking |
+| `CHUNK_SIZE` / `CHUNK_OVERLAP` | `256` / `50` | leaf chunking (tokens) |
+| `MAX_DEPTH` / `MAX_CLUSTERS` | `5` / `10` | tree depth cap / GMM BIC search range |
+| `SIMILARITY_TOP_K` | `8` | retrieval top-k |
+| `USE_UMAP` | `true` | `false` → PCA fallback (same interface) |
+| `COLLECTION_NAME` | `raptor_tree` | Chroma collection |
+
+## 🧠 Models
+
+All models are served through a single [OpenRouter](https://openrouter.ai/) API key:
+
+| Model | Role | Latency |
+|---|---|---|
+| `google/gemini-3.1-flash-lite` | cluster summarization + answer synthesis | ~2–4s / call |
+| `qwen/qwen3-embedding-8b` | embeddings (OpenAI-compatible endpoint) | ~4s / batch |
+| `qwen/qwen3-reranker-8b` | retrieval reranking (`/rerank` endpoint) | ~1s / call |
+
+Want quality over speed? `LLM_MODEL=deepseek/deepseek-v4.1-flash-1214` gives stronger summaries at 10–30s each (it's a reasoning model). Benchmark your own candidates with `benchmark_models.py`.
+
+## 📁 Project structure
+
+```
+llama-raptor/
+├── raptor_rag.ipynb      # 📓 the teaching notebook — every stage explained & visualized
+├── raptor_core.py        # ⚙️ shared pipeline engine (mirrors notebook §0–10)
+├── app.py                # 🖥️ standalone Gradio app
+├── config.py             # 🎛️ all defaults + .env overrides
+├── selftest.py           # 🧪 headless end-to-end test (build → retrieve → answer)
+├── benchmark_models.py   # ⚖️ benchmark LLMs/rerankers on the real workload
+├── requirements.txt
+├── .env.example
+└── LICENSE
+```
+
+## ⚡ Performance
+
+Measured on *Attention Is All You Need* (~50 chunks, 3-layer tree, OpenRouter):
+
+| Stage | Time |
+|---|---|
+| Tree build (cold) | **~24s** (was 47–52s before parallelization + embedding reuse) |
+| Follow-up question (tree already built) | ~5–10s |
+| Vector DB size per paper | ~9 MB in `./chroma_db/` |
+
+The bottleneck is API round-trips, not local compute — UMAP/GMM/Chroma together account for under a second (warm).
+
+## 🧪 Testing
+
+```bash
+.venv/bin/python selftest.py                    # full pipeline, defaults to the Attention paper
+.venv/bin/python selftest.py data/your.pdf      # …or any PDF
+.venv/bin/python benchmark_models.py            # compare LLMs & rerankers on the real workload
+```
+
+## 🗺️ Roadmap
+
+- [ ] Multi-document trees (forest mode)
+- [ ] Async retrieval for the chat tab
+- [ ] Export tree as GraphML / JSON
+- [ ] Docker one-liner
+
+## 📚 Acknowledgments
+
+- Sarthi et al., *RAPTOR: Recursive Abstractive Processing for Tree-Organized Retrieval*, [arXiv:2401.18059](https://arxiv.org/abs/2401.18059) — the algorithm implemented here.
+- The authors' reference implementation (`parthsarthi03/raptor`) — source of the threshold-relaxation and BIC-selection details.
+- Built with [LlamaIndex](https://www.llamaindex.ai/), [Chroma](https://www.trychroma.com/), [Gradio](https://gradio.app/) and [OpenRouter](https://openrouter.ai/).
+
+---
+
+<div align="center">
+If this helps your teaching or learning, consider giving it a ⭐!
+</div>
